@@ -1,0 +1,11 @@
+{
+  "name": "sillytavern-plugins",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser-side SillyTavern plugins for desktop and mobile",
+  "scripts": {
+    "test": "node --test plugins/preset-diff/tests/core.test.cjs",
+    "build": "node plugins/preset-diff/build.cjs",
+    "package": "python plugins/preset-diff/package.py --output downloads/preset-diff-v0.1.0.zip"
+  }
+}

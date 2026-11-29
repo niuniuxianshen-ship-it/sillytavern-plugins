@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="离线比较酒馆预设、世界书和 JSON 文件的版本变化。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>更新对照 — 预设与世界书</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-compare" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="18" rx="2"/><path d="M6 8h1M6 12h1M6 16h1M17 8h1M17 12h1M17 16h1"/></symbol>
+  </defs></svg>
+
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark"><svg><use href="#icon-compare"/></svg></span><h1>更新对照</h1><span class="version">0.1</span></div>
+    <div class="header-actions"><span class="privacy" title="文件只在当前浏览器内处理。没有上传、联网和自动保存。"><svg><use href="#icon-lock"/></svg>离线处理</span><button class="button subtle" id="demo-preset">预设示例</button><button class="button subtle" id="demo-lorebook">世界书示例</button></div>
+  </header>
+
+  <main>
+    <section class="intro"><h2>这次更新，改了什么？</h2><p>放入新旧文件，对照提示词、世界书条目和设置。</p></section>
+
+    <section class="imports" aria-label="导入版本">
+      <div class="file-card" id="card-left">
+        <div class="file-card-label"><span class="version-label">旧版</span><span class="file-type" id="kind-left">JSON 文件</span><button class="icon-button clear-file" id="clear-left" hidden aria-label="移除旧版文件"><svg><use href="#icon-close"/></svg></button></div>
+        <input type="file" id="input-left" accept=".json,application/json" hidden aria-label="选择旧版 JSON 文件">
+        <button class="dropzone" id="drop-left" type="button"><span class="file-icon"><svg><use href="#icon-upload"/></svg></span><span class="file-copy"><span class="file-name" id="name-left">选择旧版文件</span><span class="file-hint" id="hint-left">或拖放到这里</span></span></button>
+        <p class="file-error" id="error-left" role="alert" hidden></p>
+      </div>
+      <div class="file-card" id="card-right">
+        <div class="file-card-label"><span class="version-label new">新版</span><span class="file-type" id="kind-right">JSON 文件</span><button class="icon-button clear-file" id="clear-right" hidden aria-label="移除新版文件"><svg><use href="#icon-close"/></svg></button></div>
+        <input type="file" id="input-right" accept=".json,application/json" hidden aria-label="选择新版 JSON 文件">
+        <button class="dropzone" id="drop-right" type="button"><span class="file-icon"><svg><use href="#icon-upload"/></svg></span><span class="file-copy"><span class="file-name" id="name-right">选择新版文件</span><span class="file-hint" id="hint-right">或拖放到这里</span></span></button>
+        <p class="file-error" id="error-right" role="alert" hidden></p>
+      </div>
+    </section>
+    <div class="import-footer"><span id="import-note">支持酒馆预设、世界书和普通 JSON，单个文件最大 8 MB。</span><button class="text-button" id="swap" disabled>交换版本</button></div>
+    <p class="global-error" id="global-error" role="alert" hidden></p>
+    <p class="busy" id="busy" role="status" hidden>正在对比…</p>
+
+    <section class="empty-state" id="empty-state" aria-label="等待对比">
+      <div class="empty-art" aria-hidden="true"><div class="paper paper-back"><i></i><i></i><i></i></div><div class="paper paper-front"><i></i><i></i><i></i><span><svg><use href="#icon-check"/></svg></span></div></div>
+      <h2 id="empty-title">两个版本，一目了然</h2><p id="empty-description">新增、删除、修改，各有标记。<br>也可以先用右上角的示例试一试。</p>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="result-heading" hidden>
+      <div class="result-title"><div><h2 id="result-heading">对比结果</h2><span class="kind-badge" id="result-kind"></span></div><span class="count-note" id="count-note"></span></div>
+      <div class="status-filters" role="group" aria-label="按变化筛选">
+        <button class="stat active" data-filter="different" aria-pressed="true"><span class="stat-label">有变化</span><span class="stat-count" id="count-different">0</span></button>
+        <button class="stat" data-filter="changed" aria-pressed="false"><span class="stat-label"><span class="status-symbol changed">~</span>修改</span><span class="stat-count" id="count-changed">0</span></button>
+        <button class="stat" data-filter="added" aria-pressed="false"><span class="stat-label"><span class="status-symbol added">+</span>新增</span><span class="stat-count" id="count-added">0</span></button>
+        <button class="stat" data-filter="removed" aria-pressed="false"><span class="stat-label"><span class="status-symbol removed">−</span>删除</span><span class="stat-count" id="count-removed">0</span></button>
+        <button class="stat" data-filter="same" aria-pressed="false"><span class="stat-label">未变</span><span class="stat-count" id="count-same">0</span></button>
+      </div>
+      <div class="results-toolbar"><label class="search"><svg><use href="#icon-search"/></svg><input id="search" type="search" placeholder="搜索条目、字段或正文" aria-label="搜索条目、字段或正文" autocomplete="off"></label><label class="whitespace-control" title="仅忽略换行格式和每行末尾的空格。保留缩进、正文空格和空行。"><input id="ignore-whitespace" type="checkbox">忽略换行与行尾空格</label><button class="button primary" id="export"><svg><use href="#icon-download"/></svg>导出报告</button></div>
+      <details class="notices" id="notices" hidden><summary id="notices-summary"></summary><ul id="notice-list"></ul></details>
+      <div class="workspace">
+        <aside class="item-sidebar" aria-label="对比条目"><div class="list-heading"><span>条目</span><span id="visible-count"></span></div><div id="item-list" class="item-list"></div><button class="show-more" id="show-more" hidden>显示更多条目</button><p id="no-items" class="no-items" hidden>没有符合条件的条目</p></aside>
+        <section class="detail" aria-label="所选条目的差异"><div id="detail-placeholder" class="detail-placeholder">选择一个条目查看详情</div><div id="detail-content" hidden><div class="detail-heading"><div><h3 id="detail-title"></h3><span class="detail-subtitle" id="detail-subtitle"></span></div><span class="status-badge" id="detail-status"></span></div><div class="detail-tabs" role="group" aria-label="详情显示方式"><button data-view="fields" class="active" aria-pressed="true">字段变化</button><button data-view="full" aria-pressed="false">完整内容</button></div><div id="detail-body"></div></div></section>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><span>更新对照 <span class="footer-version">v0.1.0</span></span><span>文件留在你的设备上</span><button class="text-button" id="about-button">使用说明</button></footer>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-header"><h2 id="about-title">使用说明</h2><button class="icon-button" id="about-close" aria-label="关闭说明"><svg><use href="#icon-close"/></svg></button></div><div class="dialog-body"><p>分别选择或拖入新旧两个 JSON 文件，结果会自动出现。示例按钮会替换当前两个文件。</p><p><strong>支持范围</strong><br>酒馆提示词预设、生成参数预设、entries 格式的世界书，以及普通 JSON。暂不读取 PNG 角色卡或 ZIP 备份。</p><p><strong>条目怎样对应</strong><br>预设先按唯一 identifier，再按唯一名称。世界书先按唯一标题，再按唯一 UID，最后按唯一关键词。重复标识且不能唯一对应时，分别显示为新增和删除。配对是启发式判断，详情中会显示匹配依据。</p><p>提示词定义数组的位置不代表执行顺序。实际的启用与排列在「启用顺序」中单独对比。世界书的容器键变化不计为内容变化，UID 和 order 字段的变化仍会显示。</p><p><strong>计数和报告</strong><br>一个命名条目、一个顶层设置字段或完整的启用顺序，各计为一项。筛选和搜索只影响界面；报告导出全部差异。超长正文会限制预览，报告保留完整内容。</p><p><strong>本地处理</strong><br>无需 API、账号或网络。导入数据不会上传或自动保存，刷新页面后清空。HTML、脚本和正则都作为普通文本显示。</p><p>导出的报告包含对比内容，分享前请检查其中的信息。</p></div></dialog>
+  <script src="core.js"></script>
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "preset-diff-local",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline comparison tool for SillyTavern presets and lorebooks",
+  "scripts": {
+    "test": "node --test tests/core.test.cjs",
+    "build": "node build.cjs"
+  }
+}

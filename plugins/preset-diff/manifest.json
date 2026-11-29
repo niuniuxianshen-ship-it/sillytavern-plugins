@@ -1,0 +1,13 @@
+{
+  "display_name": "更新对照",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "dependencies": [],
+  "js": "index.js",
+  "css": "extension.css",
+  "author": "niuniuxianshen-ship-it",
+  "version": "0.1.0",
+  "auto_update": false,
+  "homePage": "https://github.com/niuniuxianshen-ship-it/sillytavern-plugins"
+}

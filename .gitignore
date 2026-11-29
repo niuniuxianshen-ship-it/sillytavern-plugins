@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+HANDOFF.md
+plugins/*/release/
+.DS_Store
+.env
+.env.*
+*.log

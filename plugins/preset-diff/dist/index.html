@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="离线比较酒馆预设、世界书和 JSON 文件的版本变化。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>更新对照 — 预设与世界书</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #fcfcfd; --surface: #fff; --subtle: #f9f9fb; --hover: #f0f0f3; --pressed: #e8e8ec;
+  --line: #e4e4e9; --border: #d9d9e0; --muted: #60646c; --text: #1c2024;
+  --accent-bg: #f0f1fe; --accent-selected: #e0e1fe; --accent-border: #c7c7f9;
+  --accent: #5b5bd6; --accent-hover: #5151cd; --accent-text: #5753c6;
+  --green-bg: #e9f6e9; --green-text: #218358; --red-bg: #feebec; --red-text: #ce2c31;
+  --amber-bg: #fff4d5; --amber-text: #915930; --shadow: 0 3px 14px #1c202405;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 16px; font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); line-height: 1.6; }
+button, input { font: inherit; }
+button { color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:disabled { cursor: default; opacity: .45; }
+button { transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease; }
+button:active:not(:disabled) { transform: scale(.985); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent-border); outline-offset: 3px; }
+[hidden] { display: none !important; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.site-header, main, .site-footer { max-width: 1248px; margin-inline: auto; padding-inline: 32px; }
+.site-header { min-height: 96px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { display: grid; place-items: center; background: var(--accent); color: white; width: 38px; height: 38px; border-radius: 12px; box-shadow: 0 2px 5px #5b5bd61a; }
+.brand-mark svg { width: 23px; height: 23px; }
+h1 { font-size: 24px; letter-spacing: -.035em; margin: 0; font-weight: 650; white-space: nowrap; }
+.version { color: var(--muted); font-size: 12px; border: 1px solid var(--line); border-radius: 5px; line-height: 1.5; padding-inline: 5px; align-self: center; }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.privacy { font-size: 14px; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; margin-right: 12px; white-space: nowrap; }
+.privacy svg { width: 15px; height: 15px; }
+.button { height: 40px; padding-inline: 15px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 550; border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+.button:hover { background: var(--subtle); border-color: var(--accent-border); }
+.button.subtle { background: transparent; border-color: transparent; color: var(--muted); }
+.button.subtle:hover { background: var(--hover); color: var(--text); }
+.button.primary { background: var(--accent); border-color: transparent; color: white; }
+.button.primary:hover { background: var(--accent-hover); }
+.button svg { width: 16px; height: 16px; }
+.intro { margin-top: 30px; margin-bottom: 28px; }
+.intro h2 { font-size: 24px; font-weight: 650; letter-spacing: -.035em; margin: 0 0 6px; }
+.intro p { color: var(--muted); margin: 0; font-size: 16px; }
+.imports { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.file-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); min-width: 0; transition: border-color 150ms, background 150ms; }
+.file-card.dragging { background: var(--accent-bg); border-color: var(--accent); }
+.file-card.loaded { border-color: var(--accent-border); }
+.file-card-label { display: flex; align-items: center; gap: 8px; height: 26px; margin-bottom: 10px; }
+.version-label { font-size: 14px; font-weight: 600; background: var(--hover); padding: 2px 8px; border-radius: 6px; line-height: 1.6; }
+.version-label.new { background: var(--accent-bg); color: var(--accent-text); }
+.file-type { font-size: 12px; color: var(--muted); }
+.clear-file { margin-left: auto; }
+.icon-button { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; }
+.icon-button:hover { background: var(--hover); color: var(--text); }
+.icon-button svg { width: 16px; height: 16px; }
+.dropzone { display: flex; align-items: center; width: 100%; gap: 16px; padding: 21px 16px; text-align: left; background: var(--subtle); border: 1px dashed var(--border); border-radius: 11px; min-height: 100px; }
+.dropzone:hover { border-color: var(--accent-border); background: var(--accent-bg); }
+.loaded .dropzone { border-style: solid; border-color: transparent; }
+.file-icon { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-radius: 10px; width: 44px; height: 48px; display: grid; place-items: center; flex-shrink: 0; }
+.loaded .file-icon { background: var(--accent-bg); color: var(--accent-text); border-color: var(--accent-border); }
+.file-copy { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.file-name { display: block; font-size: 16px; font-weight: 550; overflow-wrap: anywhere; }
+.file-hint { font-size: 12px; color: var(--muted); }
+.file-error, .global-error { color: var(--red-text); font-size: 14px; overflow-wrap: anywhere; }
+.file-error { margin: 10px 2px 0; }
+.global-error { background: var(--red-bg); padding: 12px 16px; border-radius: 10px; }
+.import-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 11px; font-size: 12px; color: var(--muted); }
+.text-button { border: 0; background: transparent; padding: 5px 0; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.text-button:hover { color: var(--accent-text); }
+.empty-state { display: flex; align-items: center; flex-direction: column; padding: 62px 20px 90px; }
+.empty-art { width: 150px; height: 104px; position: relative; margin-bottom: 30px; }
+.paper { width: 72px; height: 91px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 24px 13px; position: absolute; box-shadow: 0 6px 22px #1c202407; }
+.paper-back { left: 22px; top: 3px; transform: rotate(-10deg); }
+.paper-front { right: 18px; top: 12px; transform: rotate(9deg); border-color: var(--accent-border); background: var(--accent-bg); }
+.paper i { display: block; height: 4px; margin-block: 7px; border-radius: 2px; background: var(--line); }
+.paper i:last-of-type { width: 70%; }
+.paper-front i { background: var(--accent-border); }
+.paper-front span { position: absolute; bottom: -9px; right: -9px; width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: white; border: 3px solid var(--bg); }
+.paper-front svg { width: 15px; height: 15px; }
+.empty-state h2 { font-size: 16px; margin: 0 0 8px; font-weight: 600; }
+.empty-state p { font-size: 14px; color: var(--muted); text-align: center; margin: 0; line-height: 1.9; }
+.busy { color: var(--muted); font-size: 14px; padding-block: 20px; }
+.results { margin-top: 24px; animation: appear 250ms ease-out; }
+.result-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.result-title > div { display: flex; align-items: center; gap: 10px; }
+.result-title h2 { font-size: 16px; font-weight: 600; margin: 0; }
+.kind-badge { color: var(--muted); font-size: 12px; background: var(--hover); padding: 2px 8px; border-radius: 6px; }
+.count-note { color: var(--muted); font-size: 12px; }
+.status-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 5px; gap: 5px; }
+.stat { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; border: 1px solid transparent; border-radius: 9px; background: transparent; padding: 12px 18px; }
+.stat:hover { background: var(--subtle); }
+.stat.active { background: var(--accent-bg); border-color: var(--accent-border); }
+.stat-label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.stat-count { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: 1.3; }
+.stat.active .stat-count { color: var(--accent-text); }
+.status-symbol { font-size: 14px; font-weight: 600; width: 15px; text-align: center; }
+.status-symbol.added { color: var(--green-text); }
+.status-symbol.removed { color: var(--red-text); }
+.status-symbol.changed { color: var(--amber-text); }
+.results-toolbar { display: flex; align-items: center; gap: 16px; margin-block: 20px; }
+.search { display: flex; align-items: center; gap: 9px; min-width: 150px; flex: 1; height: 40px; padding-inline: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.search:focus-within { outline: 3px solid var(--accent-bg); border-color: var(--accent-border); }
+.search svg { color: var(--muted); width: 17px; height: 17px; }
+.search input { width: 100%; min-width: 0; background: transparent; border: 0; font-size: 16px; color: var(--text); outline: 0; }
+.search input:focus-visible { outline: 0; }
+.search input::placeholder { color: var(--muted); }
+.whitespace-control { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.notices { background: var(--amber-bg); font-size: 14px; color: var(--amber-text); padding: 10px 16px; border-radius: 10px; margin-bottom: 18px; }
+.notices summary { cursor: pointer; }
+.notices ul { padding-left: 20px; margin-block: 8px 2px; }
+.workspace { display: grid; grid-template-columns: 282px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); min-height: 460px; }
+.item-sidebar { border-right: 1px solid var(--line); min-width: 0; background: var(--subtle); }
+.list-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.item-list { max-height: 610px; overflow: auto; padding: 8px; scrollbar-width: thin; }
+.item { display: flex; width: 100%; align-items: flex-start; gap: 10px; padding: 12px 10px; border: 1px solid transparent; background: transparent; border-radius: 9px; text-align: left; margin-bottom: 3px; }
+.item:hover { background: var(--hover); }
+.item.selected { background: var(--accent-bg); border-color: var(--accent-border); }
+.item-indicator { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; flex-shrink: 0; border-radius: 6px; font-size: 14px; font-weight: 600; }
+.item-indicator.changed { background: var(--amber-bg); color: var(--amber-text); }
+.item-indicator.added { background: var(--green-bg); color: var(--green-text); }
+.item-indicator.removed { background: var(--red-bg); color: var(--red-text); }
+.item-indicator.same { background: var(--hover); color: var(--muted); }
+.item-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.item-title { font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
+.item-meta { font-size: 12px; color: var(--muted); }
+.show-more { border: 0; border-top: 1px solid var(--line); background: transparent; padding: 12px; width: 100%; color: var(--accent-text); font-size: 14px; }
+.no-items { font-size: 14px; color: var(--muted); text-align: center; padding: 24px 14px; }
+.detail { min-width: 0; padding: 24px; }
+.detail-placeholder { display: grid; place-items: center; min-height: 380px; color: var(--muted); font-size: 14px; }
+.detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.detail-heading > div { min-width: 0; }
+.detail-heading h3 { font-size: 16px; font-weight: 600; margin: 0 0 4px; overflow-wrap: anywhere; }
+.detail-subtitle { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.status-badge { display: inline-flex; align-items: center; align-self: flex-start; border-radius: 6px; padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+.status-badge.changed { background: var(--amber-bg); color: var(--amber-text); }
+.status-badge.added { background: var(--green-bg); color: var(--green-text); }
+.status-badge.removed { background: var(--red-bg); color: var(--red-text); }
+.status-badge.same { background: var(--hover); color: var(--muted); }
+.detail-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-block: 20px; }
+.detail-tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 14px; padding: 0 0 10px; }
+.detail-tabs button.active { color: var(--accent-text); border-color: var(--accent); }
+.field-card { margin-top: 18px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.field-card:first-child { margin-top: 0; }
+.field-header { padding: 10px 12px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 14px; background: var(--subtle); }
+.field-header strong { font-weight: 550; }
+.field-path { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.diff-head, .diff-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.diff-head { color: var(--muted); font-size: 12px; border-block: 1px solid var(--line); background: var(--surface); }
+.diff-head span { padding: 6px 12px; }
+.diff-head span + span, .diff-cell + .diff-cell { border-left: 1px solid var(--line); }
+.diff-table { overflow: auto; max-height: 540px; scrollbar-width: thin; font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, "Microsoft YaHei", monospace; font-size: 14px; line-height: 1.85; padding-block: 7px; }
+.diff-cell { display: grid; grid-template-columns: 28px minmax(0, 1fr); padding: 1px 10px 1px 3px; min-width: 0; }
+.line-number { color: var(--muted); opacity: .7; font-size: 12px; text-align: right; padding-right: 9px; user-select: none; }
+.line-text { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; min-width: 0; }
+.diff-cell.removed { background: var(--red-bg); }
+.diff-cell.added { background: var(--green-bg); }
+.diff-cell.absent { background: var(--subtle); }
+.diff-note, .same-note { color: var(--muted); font-size: 12px; margin: 10px 0; }
+.diff-note { padding-inline: 12px; }
+.site-footer { display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--muted); padding-block: 30px; margin-top: 25px; border-top: 1px solid var(--line); }
+.site-footer > span:nth-child(2) { margin-left: auto; }
+.footer-version { margin-left: 5px; }
+.toast { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--surface); padding: 12px 20px; border-radius: 12px; box-shadow: 0 5px 20px #0002; font-size: 14px; z-index: 10; max-width: calc(100vw - 32px); animation: toast-appear 250ms ease-out; }
+dialog { padding: 0; border: 1px solid var(--line); border-radius: 20px; width: min(560px, calc(100vw - 32px)); max-height: min(80vh, 760px); background: var(--surface); color: var(--text); box-shadow: 0 20px 80px #0002; }
+dialog::backdrop { background: #10122450; }
+dialog[open] { animation: appear 250ms ease-out; }
+.dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 14px; border-bottom: 1px solid var(--line); }
+.dialog-header h2 { font-size: 16px; margin: 0; }
+.dialog-body { padding: 8px 24px 20px; font-size: 14px; }
+.dialog-body p { margin: 16px 0; }
+.dialog-body strong { font-weight: 600; }
+.embedded .site-header .brand, .embedded .intro { display: none; }
+.embedded .site-header { min-height: 64px; justify-content: flex-end; }
+.embedded .site-footer { margin-top: 18px; }
+.embedded main { padding-top: 4px; }
+::selection { background: var(--accent-selected); color: var(--text); }
+@keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toast-appear { from { opacity: 0; transform: translate(-50%, 5px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg: #111113; --surface: #18191b; --subtle: #1c1d21; --hover: #272a2d; --pressed: #2e3135; --line: #2e3135; --border: #363a3f; --muted: #b0b4ba; --text: #edeef0; --accent-bg: #202248; --accent-selected: #303374; --accent-border: #5958b1; --accent-text: #b1a9ff; --green-bg: #132d21; --green-text: #3dd68c; --red-bg: #3b1219; --red-text: #ff9592; --amber-bg: #302008; --amber-text: #ffca16; }
+}
+@media (max-width: 950px) {
+  .workspace { grid-template-columns: 230px minmax(0, 1fr); }
+  .detail { padding: 18px; }
+  .results-toolbar { gap: 10px; flex-wrap: wrap; }
+  .search { flex-basis: 100%; }
+  .results-toolbar .primary { margin-left: auto; }
+  .privacy { display: none; }
+}
+@media (max-width: 650px) {
+  .site-header, main, .site-footer { padding-inline: 18px; }
+  .site-header { min-height: 80px; flex-wrap: wrap; column-gap: 10px; row-gap: 10px; padding-block: 18px; }
+  .brand { gap: 9px; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
+  .brand-mark svg { width: 20px; height: 20px; }
+  h1 { font-size: 16px; letter-spacing: 0; }
+  .version { display: none; }
+  .header-actions { gap: 2px; }
+  .header-actions .button { font-size: 12px; height: 44px; padding-inline: 8px; }
+  .intro { margin-top: 16px; margin-bottom: 22px; }
+  .intro h2 { font-size: 24px; }
+  .intro p { font-size: 14px; }
+  .imports { gap: 12px; grid-template-columns: 1fr; }
+  .file-card { border-radius: 16px; padding: 13px; }
+  .file-card-label { margin-bottom: 6px; height: 32px; }
+  .icon-button { width: 44px; height: 44px; }
+  .dropzone { padding: 13px 12px; min-height: 82px; gap: 12px; }
+  .file-icon { width: 38px; height: 42px; }
+  .file-name { font-size: 14px; }
+  .import-footer { align-items: flex-start; gap: 12px; }
+  .import-footer > span { max-width: 250px; }
+  .empty-state { padding: 40px 12px 50px; }
+  .empty-art { transform: scale(.88); margin-bottom: 16px; }
+  .status-filters { padding: 3px; gap: 1px; border-radius: 12px; }
+  .stat { padding: 10px 6px; gap: 6px; align-items: center; }
+  .stat-label { gap: 2px; }
+  .stat-count { font-size: 24px; }
+  .status-symbol { width: 10px; }
+  .result-title { flex-wrap: wrap; gap: 5px; }
+  .count-note { font-size: 12px; }
+  .whitespace-control { font-size: 12px; }
+  .results-toolbar .primary { padding-inline: 12px; }
+  .results-toolbar .button, .search { height: 44px; }
+  .whitespace-control, .text-button { min-height: 44px; }
+  .workspace { grid-template-columns: minmax(0, 1fr); border-radius: 14px; }
+  .item-sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+  .item-list { max-height: 246px; }
+  .item { padding: 10px; }
+  .detail { padding: 18px 12px; scroll-margin-top: 12px; }
+  .diff-head { display: flex; gap: 12px; }
+  .diff-head span + span { border: 0; }
+  .diff-head span:first-child { color: var(--red-text); }
+  .diff-head span:last-child { color: var(--green-text); }
+  .diff-head span:first-child::before { content: '− '; }
+  .diff-head span:last-child::before { content: '+ '; }
+  .diff-row { display: flex; flex-direction: column; }
+  .diff-cell { grid-template-columns: 32px minmax(0, 1fr); padding-right: 10px; }
+  .diff-cell + .diff-cell { border-left: 0; }
+  .diff-row.same .before, .diff-cell.absent { display: none; }
+  .diff-cell.removed .line-number::before { content: '− '; }
+  .diff-cell.added .line-number::before { content: '+ '; }
+  .line-number { padding-right: 5px; }
+  .diff-table { font-size: 14px; line-height: 1.85; }
+  .site-footer { flex-wrap: wrap; gap: 8px 12px; margin-top: 25px; }
+  .site-footer > span:nth-child(2) { display: none; }
+  .site-footer .text-button { margin-left: auto; }
+  .detail-tabs button { min-height: 44px; }
+  .embedded .site-header { min-height: 58px; padding-block: 7px; }
+  .embedded .site-footer { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+</style>
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-compare" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="18" rx="2"/><path d="M6 8h1M6 12h1M6 16h1M17 8h1M17 12h1M17 16h1"/></symbol>
+  </defs></svg>
+
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark"><svg><use href="#icon-compare"/></svg></span><h1>更新对照</h1><span class="version">0.1</span></div>
+    <div class="header-actions"><span class="privacy" title="文件只在当前浏览器内处理。没有上传、联网和自动保存。"><svg><use href="#icon-lock"/></svg>离线处理</span><button class="button subtle" id="demo-preset">预设示例</button><button class="button subtle" id="demo-lorebook">世界书示例</button></div>
+  </header>
+
+  <main>
+    <section class="intro"><h2>这次更新，改了什么？</h2><p>放入新旧文件，对照提示词、世界书条目和设置。</p></section>
+
+    <section class="imports" aria-label="导入版本">
+      <div class="file-card" id="card-left">
+        <div class="file-card-label"><span class="version-label">旧版</span><span class="file-type" id="kind-left">JSON 文件</span><button class="icon-button clear-file" id="clear-left" hidden aria-label="移除旧版文件"><svg><use href="#icon-close"/></svg></button></div>
+        <input type="file" id="input-left" accept=".json,application/json" hidden aria-label="选择旧版 JSON 文件">
+        <button class="dropzone" id="drop-left" type="button"><span class="file-icon"><svg><use href="#icon-upload"/></svg></span><span class="file-copy"><span class="file-name" id="name-left">选择旧版文件</span><span class="file-hint" id="hint-left">或拖放到这里</span></span></button>
+        <p class="file-error" id="error-left" role="alert" hidden></p>
+      </div>
+      <div class="file-card" id="card-right">
+        <div class="file-card-label"><span class="version-label new">新版</span><span class="file-type" id="kind-right">JSON 文件</span><button class="icon-button clear-file" id="clear-right" hidden aria-label="移除新版文件"><svg><use href="#icon-close"/></svg></button></div>
+        <input type="file" id="input-right" accept=".json,application/json" hidden aria-label="选择新版 JSON 文件">
+        <button class="dropzone" id="drop-right" type="button"><span class="file-icon"><svg><use href="#icon-upload"/></svg></span><span class="file-copy"><span class="file-name" id="name-right">选择新版文件</span><span class="file-hint" id="hint-right">或拖放到这里</span></span></button>
+        <p class="file-error" id="error-right" role="alert" hidden></p>
+      </div>
+    </section>
+    <div class="import-footer"><span id="import-note">支持酒馆预设、世界书和普通 JSON，单个文件最大 8 MB。</span><button class="text-button" id="swap" disabled>交换版本</button></div>
+    <p class="global-error" id="global-error" role="alert" hidden></p>
+    <p class="busy" id="busy" role="status" hidden>正在对比…</p>
+
+    <section class="empty-state" id="empty-state" aria-label="等待对比">
+      <div class="empty-art" aria-hidden="true"><div class="paper paper-back"><i></i><i></i><i></i></div><div class="paper paper-front"><i></i><i></i><i></i><span><svg><use href="#icon-check"/></svg></span></div></div>
+      <h2 id="empty-title">两个版本，一目了然</h2><p id="empty-description">新增、删除、修改，各有标记。<br>也可以先用右上角的示例试一试。</p>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="result-heading" hidden>
+      <div class="result-title"><div><h2 id="result-heading">对比结果</h2><span class="kind-badge" id="result-kind"></span></div><span class="count-note" id="count-note"></span></div>
+      <div class="status-filters" role="group" aria-label="按变化筛选">
+        <button class="stat active" data-filter="different" aria-pressed="true"><span class="stat-label">有变化</span><span class="stat-count" id="count-different">0</span></button>
+        <button class="stat" data-filter="changed" aria-pressed="false"><span class="stat-label"><span class="status-symbol changed">~</span>修改</span><span class="stat-count" id="count-changed">0</span></button>
+        <button class="stat" data-filter="added" aria-pressed="false"><span class="stat-label"><span class="status-symbol added">+</span>新增</span><span class="stat-count" id="count-added">0</span></button>
+        <button class="stat" data-filter="removed" aria-pressed="false"><span class="stat-label"><span class="status-symbol removed">−</span>删除</span><span class="stat-count" id="count-removed">0</span></button>
+        <button class="stat" data-filter="same" aria-pressed="false"><span class="stat-label">未变</span><span class="stat-count" id="count-same">0</span></button>
+      </div>
+      <div class="results-toolbar"><label class="search"><svg><use href="#icon-search"/></svg><input id="search" type="search" placeholder="搜索条目、字段或正文" aria-label="搜索条目、字段或正文" autocomplete="off"></label><label class="whitespace-control" title="仅忽略换行格式和每行末尾的空格。保留缩进、正文空格和空行。"><input id="ignore-whitespace" type="checkbox">忽略换行与行尾空格</label><button class="button primary" id="export"><svg><use href="#icon-download"/></svg>导出报告</button></div>
+      <details class="notices" id="notices" hidden><summary id="notices-summary"></summary><ul id="notice-list"></ul></details>
+      <div class="workspace">
+        <aside class="item-sidebar" aria-label="对比条目"><div class="list-heading"><span>条目</span><span id="visible-count"></span></div><div id="item-list" class="item-list"></div><button class="show-more" id="show-more" hidden>显示更多条目</button><p id="no-items" class="no-items" hidden>没有符合条件的条目</p></aside>
+        <section class="detail" aria-label="所选条目的差异"><div id="detail-placeholder" class="detail-placeholder">选择一个条目查看详情</div><div id="detail-content" hidden><div class="detail-heading"><div><h3 id="detail-title"></h3><span class="detail-subtitle" id="detail-subtitle"></span></div><span class="status-badge" id="detail-status"></span></div><div class="detail-tabs" role="group" aria-label="详情显示方式"><button data-view="fields" class="active" aria-pressed="true">字段变化</button><button data-view="full" aria-pressed="false">完整内容</button></div><div id="detail-body"></div></div></section>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><span>更新对照 <span class="footer-version">v0.1.0</span></span><span>文件留在你的设备上</span><button class="text-button" id="about-button">使用说明</button></footer>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-header"><h2 id="about-title">使用说明</h2><button class="icon-button" id="about-close" aria-label="关闭说明"><svg><use href="#icon-close"/></svg></button></div><div class="dialog-body"><p>分别选择或拖入新旧两个 JSON 文件，结果会自动出现。示例按钮会替换当前两个文件。</p><p><strong>支持范围</strong><br>酒馆提示词预设、生成参数预设、entries 格式的世界书，以及普通 JSON。暂不读取 PNG 角色卡或 ZIP 备份。</p><p><strong>条目怎样对应</strong><br>预设先按唯一 identifier，再按唯一名称。世界书先按唯一标题，再按唯一 UID，最后按唯一关键词。重复标识且不能唯一对应时，分别显示为新增和删除。配对是启发式判断，详情中会显示匹配依据。</p><p>提示词定义数组的位置不代表执行顺序。实际的启用与排列在「启用顺序」中单独对比。世界书的容器键变化不计为内容变化，UID 和 order 字段的变化仍会显示。</p><p><strong>计数和报告</strong><br>一个命名条目、一个顶层设置字段或完整的启用顺序，各计为一项。筛选和搜索只影响界面；报告导出全部差异。超长正文会限制预览，报告保留完整内容。</p><p><strong>本地处理</strong><br>无需 API、账号或网络。导入数据不会上传或自动保存，刷新页面后清空。HTML、脚本和正则都作为普通文本显示。</p><p>导出的报告包含对比内容，分享前请检查其中的信息。</p></div></dialog>
+  <script>
+(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PresetDiff = api;
+})(typeof globalThis === 'object' ? globalThis : this, function () {
+  'use strict';
+  const MAX_BYTES = 8 * 1024 * 1024;
+  const KINDS = { preset: '酒馆预设', lorebook: '世界书', json: '普通 JSON' };
+  const STATUS = { added: '新增', removed: '删除', changed: '修改', same: '未变' };
+  const LABELS = {
+    content: '正文', name: '名称', comment: '标题', identifier: '条目标识', uid: 'UID',
+    key: '触发关键词', keysecondary: '辅助关键词', keys: '触发关键词', secondary_keys: '辅助关键词',
+    enabled: '启用状态', disable: '停用状态', constant: '常驻', selective: '选择性触发',
+    selectiveLogic: '关键词逻辑', order: '顺序', position: '插入位置', depth: '深度',
+    probability: '触发概率', useProbability: '使用概率', role: '角色', system_prompt: '系统提示词',
+    injection_position: '注入位置', injection_depth: '注入深度', injection_order: '注入顺序',
+    temperature: '温度', temp: '温度', temp_openai: '温度', top_p: 'Top P', top_k: 'Top K',
+    top_p_openai: 'Top P', top_k_openai: 'Top K', min_p: 'Min P', max_tokens: '回复上限',
+    openai_max_tokens: '回复上限', openai_max_context: '上下文上限', max_context: '上下文上限',
+    frequency_penalty: '频率惩罚', presence_penalty: '存在惩罚', freq_pen_openai: '频率惩罚',
+    pres_pen_openai: '存在惩罚', extensions: '扩展设置', description: '说明', scan_depth: '扫描深度',
+    token_budget: 'Token 预算', recursive_scanning: '递归扫描', character_id: '聊天类型',
+    prompts: '提示词', prompt_order: '启用顺序', rep_pen: '重复惩罚', seed: '随机种子'
+  };
+  const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const pointer = path => path.length ? '/' + path.map(key => String(key).replace(/~/g, '~0').replace(/\//g, '~1')).join('/') : '';
+  const label = key => own(LABELS, key) ? LABELS[key] : String(key);
+  const get = (object, key) => own(object, key) ? object[key] : undefined;
+  function validateShape(value) {
+    const stack = [[value, 0]];
+    let count = 0;
+    while (stack.length) {
+      const [node, depth] = stack.pop();
+      if (++count > 180000) throw new Error('文件包含过多字段，请拆分后再比较。');
+      if (depth > 80) throw new Error('JSON 嵌套超过 80 层，暂不支持。');
+      if (node && typeof node === 'object') for (const child of Object.values(node)) stack.push([child, depth + 1]);
+    }
+  }
+  function detectKind(data) {
+    if (isObject(data) && own(data, 'entries') && (isObject(data.entries) || Array.isArray(data.entries))) return 'lorebook';
+    if (isObject(data) && (Array.isArray(data.prompts) || Array.isArray(data.prompt_order))) return 'preset';
+    const known = ['temperature', 'temp', 'temp_openai', 'top_p', 'top_p_openai', 'top_k', 'rep_pen', 'openai_max_tokens', 'sampler_order', 'input_sequence', 'story_string'];
+    if (isObject(data) && known.filter(key => own(data, key)).length >= 2) return 'preset';
+    return 'json';
+  }
+  function parseResource(text, name = '未命名.json') {
+    if (typeof text !== 'string') throw new Error('文件内容不是文本。');
+    if (new TextEncoder().encode(text).length > MAX_BYTES) throw new Error('单个文件不能超过 8 MB。');
+    let data;
+    try { data = JSON.parse(text.replace(/^\uFEFF/, '')); }
+    catch (error) { throw new Error('无法解析 JSON。请确认选择的是导出的 JSON 文件。' + (error.message.match(/(?:position \d+|line \d+ column \d+)/)?.[0] ? ' ' + error.message.match(/(?:position \d+|line \d+ column \d+)/)[0] : '')); }
+    if (!isObject(data) && !Array.isArray(data)) throw new Error('JSON 顶层需要是对象或数组。');
+    validateShape(data);
+    const kind = detectKind(data);
+    if (kind === 'preset' && own(data, 'prompts') && (!Array.isArray(data.prompts) || !data.prompts.every(isObject))) throw new Error('预设的 prompts 应为条目对象数组。');
+    if (kind === 'preset' && own(data, 'prompt_order') && (!Array.isArray(data.prompt_order) || !data.prompt_order.every(isObject))) throw new Error('预设的 prompt_order 应为顺序对象数组。');
+    if (kind === 'lorebook' && !Object.values(data.entries).every(isObject)) throw new Error('世界书的 entries 中包含无效条目。');
+    return { data, name, kind, bytes: new TextEncoder().encode(text).length };
+  }
+  function normalizeString(value, options) {
+    return options.ignoreWhitespace ? value.replace(/\r\n?/g, '\n').split('\n').map(line => line.replace(/[ \t]+$/g, '')).join('\n') : value;
+  }
+  function equivalent(a, b, options = {}) {
+    if (a === b) return true;
+    if (typeof a !== typeof b || a === null || b === null) return false;
+    if (typeof a === 'string') return normalizeString(a, options) === normalizeString(b, options);
+    if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, index) => equivalent(value, b[index], options));
+    if (isObject(a) && isObject(b)) {
+      const keys = Object.keys(a);
+      return keys.length === Object.keys(b).length && keys.every(key => own(b, key) && equivalent(a[key], b[key], options));
+    }
+    return false;
+  }
+  function deepDiff(a, b, options = {}, path = [], changes = []) {
+    if (equivalent(a, b, options)) return changes;
+    if (isObject(a) && isObject(b)) {
+      const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
+      for (const key of keys) deepDiff(get(a, key), get(b, key), options, path.concat(key), changes);
+    } else if (Array.isArray(a) && Array.isArray(b)) {
+      for (let i = 0; i < Math.max(a.length, b.length); i++) deepDiff(a[i], b[i], options, path.concat(i), changes);
+    } else {
+      changes.push({ path, pointer: pointer(path), before: a, after: b, status: a === undefined ? 'added' : b === undefined ? 'removed' : 'changed' });
+    }
+    return changes;
+  }
+  const printableId = value => (typeof value === 'string' || typeof value === 'number') && String(value).trim() !== '' ? String(value) : null;
+  function records(data, kind) {
+    const source = kind === 'preset' ? data.prompts || [] : data.entries;
+    return Object.entries(source).map(([slot, value], index) => ({
+      slot, index, data: value,
+      stableId: printableId(kind === 'preset' ? value.identifier : value.uid ?? value.id),
+      title: String((kind === 'preset' ? value.name : value.comment || value.name) || '').trim(),
+      key: kind === 'lorebook' && Array.isArray(value.key || value.keys) ? (value.key || value.keys).filter(v => typeof v === 'string').join('\u001f') || null : null
+    }));
+  }
+  function pairRecords(left, right, kind, notices) {
+    const pairs = [], usedLeft = new Set(), usedRight = new Set();
+    const leftCounts = new Map(), rightCounts = new Map();
+    for (const rec of left) if (rec.stableId !== null) leftCounts.set(rec.stableId, (leftCounts.get(rec.stableId) || 0) + 1);
+    for (const rec of right) if (rec.stableId !== null) rightCounts.set(rec.stableId, (rightCounts.get(rec.stableId) || 0) + 1);
+    const ambiguous = new Set([...leftCounts, ...rightCounts].filter(([, count]) => count > 1).map(([id]) => id));
+    if (ambiguous.size) notices.push('存在重复的条目标识。仅在标题或关键词能唯一对应时配对，其余条目分别保留。');
+    const passes = kind === 'preset' ? [['stableId', '条目标识'], ['title', '唯一名称']] : [['title', '唯一标题'], ['stableId', 'UID'], ['key', '唯一关键词']];
+    for (const [field, reason] of passes) {
+      const mapLeft = new Map(), mapRight = new Map();
+      for (const item of left) if (!usedLeft.has(item.index) && item[field] !== null && item[field] !== '' && !(field === 'stableId' && ambiguous.has(item[field]))) {
+        const group = mapLeft.get(item[field]) || []; group.push(item); mapLeft.set(item[field], group);
+      }
+      for (const item of right) if (!usedRight.has(item.index) && item[field] !== null && item[field] !== '' && !(field === 'stableId' && ambiguous.has(item[field]))) {
+        const group = mapRight.get(item[field]) || []; group.push(item); mapRight.set(item[field], group);
+      }
+      for (const [key, group] of mapLeft) {
+        const match = mapRight.get(key);
+        if (group.length !== 1 || !match || match.length !== 1) continue;
+        const a = group[0], b = match[0];
+        usedLeft.add(a.index); usedRight.add(b.index); pairs.push({ left: a, right: b, reason });
+      }
+    }
+    for (const rec of left) if (!usedLeft.has(rec.index)) pairs.push({ left: rec, right: null, reason: '未找到可唯一匹配的条目' });
+    for (const rec of right) if (!usedRight.has(rec.index)) pairs.push({ left: null, right: rec, reason: '未找到可唯一匹配的条目' });
+    return pairs.sort((a, b) => (a.right?.index ?? left.length + a.left.index) - (b.right?.index ?? left.length + b.left.index));
+  }
+  function itemTitle(rec, kind) {
+    if (rec.title) return rec.title;
+    if (kind === 'lorebook' && rec.key) return rec.key.replace(/\u001f/g, '、');
+    return (kind === 'preset' ? '提示词 ' : '世界书条目 ') + (rec.stableId ?? rec.slot);
+  }
+  function makeRow(id, group, title, before, after, options, extra = {}) {
+    const changes = deepDiff(before, after, options);
+    return { id, group, title, before, after, changes, status: before === undefined ? 'added' : after === undefined ? 'removed' : changes.length ? 'changed' : 'same', ...extra };
+  }
+  function compare(left, right, options = {}) {
+    if (!left || !right) throw new Error('请放入新旧两个文件。');
+    if ((left.kind === 'preset' && right.kind === 'lorebook') || (left.kind === 'lorebook' && right.kind === 'preset')) throw new Error('这两个文件的类型不同。请比较两个预设，或两个世界书。');
+    const kind = left.kind === right.kind ? left.kind : 'json';
+    const notices = [], rows = [];
+    if (kind === 'json' && left.kind !== right.kind) notices.push('两个文件的结构识别不同，本次按普通 JSON 对比全部字段。');
+    if (kind !== 'json') {
+      const a = records(left.data, kind), b = records(right.data, kind);
+      const pairs = pairRecords(a, b, kind, notices);
+      pairs.forEach((pair, index) => rows.push(makeRow('entry-' + index, kind === 'preset' ? '提示词' : '世界书条目', itemTitle(pair.right || pair.left, kind), pair.left?.data, pair.right?.data, options, {
+        match: pair.reason, oldTitle: pair.left ? itemTitle(pair.left, kind) : '',
+        oldPath: pair.left ? pointer([kind === 'preset' ? 'prompts' : 'entries', pair.left.slot]) : '',
+        newPath: pair.right ? pointer([kind === 'preset' ? 'prompts' : 'entries', pair.right.slot]) : ''
+      })));
+      if (kind === 'preset' && (own(left.data, 'prompt_order') || own(right.data, 'prompt_order'))) {
+        rows.push(makeRow('prompt-order', '启用顺序', '提示词启用与排列', left.data.prompt_order, right.data.prompt_order, options, { oldPath: '/prompt_order', newPath: '/prompt_order', match: '完整比较所有聊天类型的顺序和启用状态' }));
+      }
+    }
+    const excluded = kind === 'preset' ? new Set(['prompts', 'prompt_order']) : kind === 'lorebook' ? new Set(['entries']) : new Set();
+    if (Array.isArray(left.data) || Array.isArray(right.data)) {
+      rows.push(makeRow('root', 'JSON 内容', '完整数组', left.data, right.data, options, { oldPath: '/', newPath: '/' }));
+    } else {
+      const keys = [...new Set([...Object.keys(left.data), ...Object.keys(right.data)])].filter(key => !excluded.has(key)).sort();
+      keys.forEach((key, index) => rows.push(makeRow('setting-' + index, kind === 'preset' ? '其他设置' : kind === 'lorebook' ? '世界书设置' : 'JSON 字段', label(key), get(left.data, key), get(right.data, key), options, { oldPath: pointer([key]), newPath: pointer([key]), rawKey: key })));
+    }
+    rows.sort((a, b) => ({ changed: 0, added: 1, removed: 2, same: 3 }[a.status] - { changed: 0, added: 1, removed: 2, same: 3 }[b.status]));
+    const counts = { added: 0, removed: 0, changed: 0, same: 0 };
+    rows.forEach(row => counts[row.status]++);
+    return { kind, left: { name: left.name, bytes: left.bytes }, right: { name: right.name, bytes: right.bytes }, options: { ignoreWhitespace: !!options.ignoreWhitespace }, counts, notices, rows };
+  }
+  function display(value) {
+    return value === undefined ? '（不存在）' : typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  }
+  function diffLines(before, after, maxCells = 160000) {
+    const a = String(before).split('\n'), b = String(after).split('\n');
+    let start = 0, end = 0;
+    while (start < a.length && start < b.length && a[start] === b[start]) start++;
+    while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+    const aa = a.slice(start, a.length - end), bb = b.slice(start, b.length - end);
+    const ops = a.slice(0, start).map(text => ({ type: 'same', text }));
+    let simplified = false;
+    if (aa.length * bb.length > maxCells) {
+      simplified = true;
+      aa.forEach(text => ops.push({ type: 'removed', text }));
+      bb.forEach(text => ops.push({ type: 'added', text }));
+    } else {
+      const width = bb.length + 1;
+      const matrix = new Uint32Array((aa.length + 1) * width);
+      for (let i = aa.length - 1; i >= 0; i--) for (let j = bb.length - 1; j >= 0; j--) matrix[i * width + j] = aa[i] === bb[j] ? matrix[(i + 1) * width + j + 1] + 1 : Math.max(matrix[(i + 1) * width + j], matrix[i * width + j + 1]);
+      let i = 0, j = 0;
+      while (i < aa.length || j < bb.length) {
+        if (i < aa.length && j < bb.length && aa[i] === bb[j]) { ops.push({ type: 'same', text: aa[i] }); i++; j++; }
+        else if (i < aa.length && (j === bb.length || matrix[(i + 1) * width + j] >= matrix[i * width + j + 1])) ops.push({ type: 'removed', text: aa[i++] });
+        else ops.push({ type: 'added', text: bb[j++] });
+      }
+    }
+    if (end) a.slice(a.length - end).forEach(text => ops.push({ type: 'same', text }));
+    const lines = [];
+    let oldLine = 1, newLine = 1;
+    for (let i = 0; i < ops.length;) {
+      if (ops[i].type === 'same') { lines.push({ before: ops[i].text, after: ops[i].text, oldLine: oldLine++, newLine: newLine++, type: 'same' }); i++; continue; }
+      const removed = [], added = [];
+      while (i < ops.length && ops[i].type !== 'same') { (ops[i].type === 'removed' ? removed : added).push(ops[i].text); i++; }
+      for (let j = 0; j < Math.max(removed.length, added.length); j++) lines.push({ before: removed[j], after: added[j], oldLine: j < removed.length ? oldLine++ : null, newLine: j < added.length ? newLine++ : null, type: 'changed' });
+    }
+    return { lines, simplified };
+  }
+  function fenced(value) {
+    const content = display(value);
+    const longest = (content.match(/`+/g) || []).reduce((max, run) => Math.max(max, run.length), 2);
+    const fence = '`'.repeat(longest + 1);
+    return fence + '\n' + content + '\n' + fence;
+  }
+  function markdownText(value) { return String(value).replace(/[\\`*_{}\[\]<>#|]/g, '\\$&').replace(/[\r\n]+/g, ' '); }
+  function toMarkdown(report) {
+    const { counts } = report;
+    const chunks = ['# 资源更新对比报告', '', `旧版：${markdownText(report.left.name)}`, `新版：${markdownText(report.right.name)}`, `类型：${KINDS[report.kind]}`, '', `新增 ${counts.added} / 删除 ${counts.removed} / 修改 ${counts.changed} / 未变 ${counts.same}`, '', '计数单位：命名条目、顶层设置字段和启用顺序组。', report.kind === 'preset' ? '匹配方式：优先唯一 identifier，其次唯一名称。启用顺序单独比较。' : report.kind === 'lorebook' ? '匹配方式：优先唯一标题，其次唯一 UID，最后唯一关键词。配对是启发式结果，请核对条目。' : '匹配方式：按 JSON 字段路径；数组按索引。', report.options.ignoreWhitespace ? '已忽略字符串的换行格式和行尾空格。缩进、正文空格及空行仍参与比较。' : '按原始 JSON 值严格比较；对象键的排列不影响结果。'];
+    if (report.notices.length) chunks.push('', ...report.notices.map(notice => '> ' + markdownText(notice)));
+    const changed = report.rows.filter(row => row.status !== 'same');
+    if (!changed.length) chunks.push('', '没有发现差异。');
+    for (const row of changed) {
+      chunks.push('', `## ${STATUS[row.status]}：${markdownText(row.title)}`, '', `分类：${row.group}`);
+      if (row.match) chunks.push('匹配：' + row.match);
+      if (row.oldPath) chunks.push('旧版路径：' + markdownText(row.oldPath));
+      if (row.newPath) chunks.push('新版路径：' + markdownText(row.newPath));
+      for (const change of row.changes) {
+        chunks.push('', `### ${markdownText(change.path.length ? change.pointer : '完整条目')}`, '', '旧版', '', fenced(change.before), '', '新版', '', fenced(change.after));
+      }
+    }
+    return chunks.join('\n') + '\n';
+  }
+  return { MAX_BYTES, KINDS, STATUS, label, pointer, parseResource, detectKind, equivalent, deepDiff, compare, display, diffLines, toMarkdown };
+});
+
+</script>
+  <script>
+(function () {
+  'use strict';
+  const copy = value => JSON.parse(JSON.stringify(value));
+  const presetOld = {
+    temperature: 0.85, top_p: 0.95, openai_max_tokens: 2048,
+    prompts: [
+      { identifier: 'main', name: '叙事风格', role: 'system', content: '你是一位细腻的故事讲述者。\n用动作和对话推动情节。\n每次回复控制在 300 字以内。' },
+      { identifier: 'dialogue', name: '对话规则', role: 'system', content: '保持角色说话方式一致。\n不要替用户决定行动。' },
+      { identifier: 'setting', name: '场景描写', role: 'system', content: '适度描写环境，避免重复。' },
+      { identifier: 'legacy', name: '旧版格式约定', role: 'system', content: '每段开头添加星号。' }
+    ],
+    prompt_order: [{ character_id: 100001, order: [{ identifier: 'main', enabled: true }, { identifier: 'dialogue', enabled: true }, { identifier: 'setting', enabled: false }, { identifier: 'legacy', enabled: true }] }]
+  };
+  const presetNew = copy(presetOld);
+  presetNew.temperature = 0.7;
+  presetNew.openai_max_tokens = 4096;
+  presetNew.prompts[0].content = '你是一位细腻的故事讲述者。\n用动作、对话和细节推动情节。\n为用户留出回应和选择的空间。\n每次回复控制在 500 字以内。';
+  presetNew.prompts = [presetNew.prompts[1], presetNew.prompts[0], presetNew.prompts[2], { identifier: 'continuity', name: '情节连续性', role: 'system', content: '记住已经发生的事。\n人物不知道未曾见证的信息。' }];
+  presetNew.prompt_order[0].order = [{ identifier: 'main', enabled: true }, { identifier: 'setting', enabled: true }, { identifier: 'dialogue', enabled: true }, { identifier: 'continuity', enabled: true }];
+  const worldOld = {
+    name: '雾港见闻', description: '用于演示的原创世界书',
+    entries: {
+      0: { uid: 0, comment: '雾港', key: ['雾港', '港口'], content: '雾港常年被海雾笼罩。\n午夜后渡船停止运营。', order: 100, disable: false, constant: false },
+      1: { uid: 1, comment: '旧灯塔', key: ['灯塔'], content: '旧灯塔位于北岸，塔顶的灯已熄灭多年。', order: 90, disable: false, constant: false },
+      2: { uid: 2, comment: '潮汐节', key: ['潮汐节'], content: '每年秋天的第三个满月举行潮汐节。', order: 80, disable: false, constant: false }
+    }
+  };
+  const worldNew = copy(worldOld);
+  worldNew.entries = {
+    8: { ...copy(worldOld.entries[1]), uid: 8, key: ['灯塔', '守塔人'], content: '旧灯塔位于北岸。\n最近，塔顶每晚都会亮起一盏蓝灯。', order: 95 },
+    0: copy(worldOld.entries[0]),
+    3: { uid: 3, comment: '守塔人', key: ['守塔人', '林舟'], content: '林舟在雾港长大，负责修复旧灯塔。\n他随身携带一本不能沾水的航海日志。', order: 85, disable: false, constant: false }
+  };
+  globalThis.PresetDiffDemo = {
+    preset: { left: { data: presetOld, name: '叙事预设_v1.json' }, right: { data: presetNew, name: '叙事预设_v2.json' } },
+    lorebook: { left: { data: worldOld, name: '雾港见闻_v1.json' }, right: { data: worldNew, name: '雾港见闻_v2.json' } }
+  };
+})();
+
+</script>
+  <script>
+(function () {
+  'use strict';
+  const core = globalThis.PresetDiff;
+  const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
+  if (embedded) document.body.classList.add('embedded');
+  const $ = id => document.getElementById(id);
+  const state = { left: null, right: null, report: null, filter: 'different', search: '', selected: null, view: 'fields', limit: 100, fieldLimit: 60, run: 0, load: { left: 0, right: 0 } };
+  let toastTimer, searchTimer;
+  let searchIndex = new Map();
+  const make = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  };
+  function toast(message) {
+    clearTimeout(toastTimer);
+    $('toast').textContent = message;
+    $('toast').hidden = false;
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3400);
+  }
+  function sizeLabel(bytes) { return bytes < 1024 ? bytes + ' B' : bytes < 1024 * 1024 ? (bytes / 1024).toFixed(1) + ' KB' : (bytes / 1024 / 1024).toFixed(1) + ' MB'; }
+  function renderFiles() {
+    for (const side of ['left', 'right']) {
+      const resource = state[side];
+      $('card-' + side).classList.toggle('loaded', !!resource);
+      $('name-' + side).textContent = resource ? resource.name : side === 'left' ? '选择旧版文件' : '选择新版文件';
+      $('kind-' + side).textContent = resource ? core.KINDS[resource.kind] : 'JSON 文件';
+      $('hint-' + side).textContent = resource ? sizeLabel(resource.bytes) + ' / 点击重新选择' : '或拖放到这里';
+      $('clear-' + side).hidden = !resource;
+      const use = $('drop-' + side).querySelector('use');
+      use.setAttribute('href', resource ? '#icon-file' : '#icon-upload');
+    }
+    $('swap').disabled = !state.left || !state.right;
+  }
+  async function loadFile(side, file) {
+    if (!file) return;
+    const ticket = ++state.load[side];
+    state[side] = null;
+    $('error-' + side).hidden = true;
+    renderFiles();
+    runComparison();
+    try {
+      if (!/\.json$/i.test(file.name)) throw new Error('请选择 .json 文件。暂不支持 PNG 或 ZIP。');
+      if (file.size > core.MAX_BYTES) throw new Error('单个文件不能超过 8 MB。');
+      const text = await file.text();
+      if (ticket !== state.load[side]) return;
+      state[side] = core.parseResource(text, file.name);
+    } catch (error) {
+      if (ticket !== state.load[side]) return;
+      $('error-' + side).textContent = error.message;
+      $('error-' + side).hidden = false;
+    }
+    if (ticket === state.load[side]) { renderFiles(); runComparison(); }
+  }
+  async function runComparison() {
+    const ticket = ++state.run;
+    $('global-error').hidden = true;
+    $('results').hidden = true;
+    $('busy').hidden = true;
+    if (!state.left || !state.right) {
+      state.report = null;
+      $('empty-state').hidden = false;
+      $('empty-title').textContent = state.left || state.right ? '再放入另一个版本' : '两个版本，一目了然';
+      $('empty-description').textContent = state.left || state.right ? '两个文件就绪后，会自动开始对比。' : '新增、删除、修改，各有标记。\n也可以先用右上角的示例试一试。';
+      return;
+    }
+    $('empty-state').hidden = true;
+    $('busy').hidden = false;
+    await new Promise(resolve => setTimeout(resolve, 20));
+    if (ticket !== state.run) return;
+    try {
+      const report = core.compare(state.left, state.right, { ignoreWhitespace: $('ignore-whitespace').checked });
+      state.report = report;
+      state.selected = null;
+      state.limit = 100;
+      state.fieldLimit = 60;
+      state.filter = report.counts.changed + report.counts.added + report.counts.removed ? 'different' : 'same';
+      searchIndex = new Map();
+      renderReport();
+    } catch (error) {
+      state.report = null;
+      $('global-error').textContent = error.message;
+      $('global-error').hidden = false;
+    } finally {
+      if (ticket === state.run) $('busy').hidden = true;
+    }
+  }
+  function loadDemo(kind) {
+    for (const side of ['left', 'right']) {
+      state.load[side]++;
+      const demo = globalThis.PresetDiffDemo[kind][side];
+      state[side] = core.parseResource(JSON.stringify(demo.data, null, 2), demo.name);
+      $('error-' + side).hidden = true;
+    }
+    $('search').value = '';
+    state.search = '';
+    renderFiles();
+    runComparison();
+    toast('已载入' + (kind === 'preset' ? '预设' : '世界书') + '示例');
+  }
+  function renderReport() {
+    const report = state.report;
+    $('results').hidden = false;
+    $('result-kind').textContent = core.KINDS[report.kind];
+    $('count-note').textContent = '共 ' + report.rows.length + ' 项';
+    $('count-note').title = '命名条目、顶层设置字段和完整的启用顺序各计一项';
+    for (const status of ['changed', 'added', 'removed', 'same']) $('count-' + status).textContent = report.counts[status];
+    $('count-different').textContent = report.counts.changed + report.counts.added + report.counts.removed;
+    $('notice-list').replaceChildren(...report.notices.map(message => make('li', '', message)));
+    $('notices').hidden = !report.notices.length;
+    $('notices').open = false;
+    $('notices-summary').textContent = report.notices.length + ' 条匹配提示';
+    renderList();
+  }
+  function filteredRows() {
+    if (!state.report) return [];
+    return state.report.rows.filter(row => {
+      if (state.filter === 'different' ? row.status === 'same' : row.status !== state.filter) return false;
+      if (!state.search) return true;
+      if (!searchIndex.has(row.id)) searchIndex.set(row.id, [row.title, row.oldTitle, row.rawKey, row.group, JSON.stringify(row.before), JSON.stringify(row.after)].join('\n').toLocaleLowerCase());
+      return searchIndex.get(row.id).includes(state.search);
+    });
+  }
+  function renderList(keepScroll = false) {
+    if (!state.report) return;
+    for (const button of document.querySelectorAll('[data-filter]')) {
+      const active = button.dataset.filter === state.filter;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+    const rows = filteredRows();
+    if (!rows.some(row => row.id === state.selected)) { state.selected = rows[0]?.id || null; state.fieldLimit = 60; }
+    const list = $('item-list'), scrollTop = keepScroll ? list.scrollTop : 0;
+    const fragment = document.createDocumentFragment();
+    for (const row of rows.slice(0, state.limit)) {
+      const button = make('button', 'item' + (row.id === state.selected ? ' selected' : ''));
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(row.id === state.selected));
+      const indicator = make('span', 'item-indicator ' + row.status, { added: '+', removed: '−', changed: '~', same: '=' }[row.status]);
+      indicator.setAttribute('aria-label', core.STATUS[row.status]);
+      const info = make('span', 'item-info');
+      info.append(make('span', 'item-title', row.title), make('span', 'item-meta', row.group + (row.status === 'changed' ? ' / ' + row.changes.length + ' 处变化' : ' / ' + core.STATUS[row.status])));
+      button.append(indicator, info);
+      button.addEventListener('click', () => {
+        state.selected = row.id;
+        state.fieldLimit = 60;
+        renderList(true);
+      });
+      fragment.append(button);
+    }
+    list.replaceChildren(fragment);
+    list.scrollTop = scrollTop;
+    $('visible-count').textContent = rows.length + ' 项';
+    $('show-more').hidden = rows.length <= state.limit;
+    $('show-more').textContent = '显示更多条目（还有 ' + Math.max(0, rows.length - state.limit) + ' 项）';
+    $('no-items').hidden = !!rows.length;
+    renderDetail();
+  }
+  function compactLines(lines) {
+    const result = [];
+    for (let i = 0; i < lines.length;) {
+      if (lines[i].type !== 'same') { result.push(lines[i++]); continue; }
+      let end = i;
+      while (end < lines.length && lines[end].type === 'same') end++;
+      if (end - i <= 10) result.push(...lines.slice(i, end));
+      else {
+        result.push(...lines.slice(i, i + 3));
+        result.push({ collapsed: end - i - 6 });
+        result.push(...lines.slice(end - 3, end));
+      }
+      i = end;
+    }
+    return result;
+  }
+  function diffBlock(before, after, compact) {
+    const fragment = document.createDocumentFragment();
+    const oldText = core.display(before), newText = core.display(after);
+    const previewLimit = 120000;
+    const overLimit = oldText.length > previewLimit || newText.length > previewLimit;
+    const diff = core.diffLines(oldText.slice(0, previewLimit), newText.slice(0, previewLimit));
+    const lines = compact ? compactLines(diff.lines) : diff.lines;
+    const header = make('div', 'diff-head');
+    header.append(make('span', '', '旧版'), make('span', '', '新版'));
+    fragment.append(header);
+    const table = make('div', 'diff-table');
+    table.setAttribute('aria-label', '旧版与新版内容对照');
+    for (const line of lines.slice(0, 600)) {
+      const row = make('div', 'diff-row' + (line.collapsed || line.type === 'same' ? ' same' : ''));
+      if (line.collapsed) {
+        for (const side of ['before', 'after']) row.append(make('span', 'diff-cell same-note ' + side, '省略 ' + line.collapsed + ' 行相同内容'));
+      } else {
+        for (const side of ['before', 'after']) {
+          const text = line[side], number = side === 'before' ? line.oldLine : line.newLine;
+          const tone = text === undefined ? 'absent' : line.type === 'same' ? '' : side === 'before' ? 'removed' : 'added';
+          const cell = make('div', 'diff-cell ' + side + ' ' + tone);
+          const lineNumber = make('span', 'line-number', number === null ? '' : number);
+          lineNumber.setAttribute('aria-hidden', 'true');
+          cell.append(lineNumber, make('span', 'line-text', text ?? ''));
+          row.append(cell);
+        }
+      }
+      table.append(row);
+    }
+    fragment.append(table);
+    if (overLimit || lines.length > 600) fragment.append(make('p', 'diff-note', '超长内容已限制预览，导出报告可查看完整差异。'));
+    if (diff.simplified) fragment.append(make('p', 'diff-note', '变化范围较大，此处按整段标记。'));
+    return fragment;
+  }
+  function renderDetail() {
+    const row = state.report?.rows.find(item => item.id === state.selected);
+    $('detail-placeholder').hidden = !!row;
+    $('detail-content').hidden = !row;
+    if (!row) return;
+    $('detail-title').textContent = row.title;
+    const info = [row.group];
+    if (row.match) info.push((row.match.startsWith('未找到') || row.match.startsWith('完整') ? '' : '按') + row.match + (row.match.startsWith('未找到') || row.match.startsWith('完整') ? '' : '匹配'));
+    if (row.oldTitle && row.oldTitle !== row.title) info.push('原名：' + row.oldTitle);
+    if (row.rawKey) info.push(row.rawKey);
+    $('detail-subtitle').textContent = info.join(' / ');
+    $('detail-subtitle').title = [row.oldPath, row.newPath].filter(Boolean).join('\n');
+    $('detail-status').textContent = core.STATUS[row.status];
+    $('detail-status').className = 'status-badge ' + row.status;
+    for (const button of document.querySelectorAll('[data-view]')) {
+      const active = state.view === button.dataset.view;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+    const body = $('detail-body');
+    body.replaceChildren();
+    if (state.view === 'full' || !row.changes.length) {
+      if (!row.changes.length) body.append(make('p', 'same-note', state.report.options.ignoreWhitespace ? '按当前比较选项，该条目没有差异。' : '该条目没有差异。'));
+      const card = make('div', 'field-card');
+      card.append(diffBlock(row.before === undefined ? undefined : JSON.stringify(row.before, null, 2), row.after === undefined ? undefined : JSON.stringify(row.after, null, 2), false));
+      body.append(card);
+      return;
+    }
+    const changes = [...row.changes].sort((a, b) => Number(b.path.includes('content')) - Number(a.path.includes('content')));
+    for (const change of changes.slice(0, state.fieldLimit)) {
+      const card = make('section', 'field-card');
+      const header = make('div', 'field-header');
+      const fieldKey = [...change.path].reverse().find(key => typeof key === 'string');
+      const pathLabel = fieldKey !== undefined ? core.label(fieldKey) : change.path.length ? '数组项 ' + (Number(change.path[change.path.length - 1]) + 1) : row.status === 'added' ? '新增条目' : row.status === 'removed' ? '删除条目' : '内容';
+      header.append(make('strong', '', pathLabel));
+      if (change.path.length) header.append(make('span', 'field-path', change.pointer));
+      card.append(header, diffBlock(change.before, change.after, true));
+      body.append(card);
+    }
+    if (changes.length > state.fieldLimit) {
+      const more = make('button', 'show-more', '显示更多字段（还有 ' + (changes.length - state.fieldLimit) + ' 处）');
+      more.addEventListener('click', () => { state.fieldLimit += 60; renderDetail(); });
+      body.append(more);
+    }
+  }
+  function exportReport() {
+    if (!state.report) return;
+    const report = core.toMarkdown(state.report);
+    const date = new Date();
+    const localDate = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    const filename = '更新对照-' + localDate + '.md';
+    if (embedded) {
+      if (report.length > 32 * 1024 * 1024) { toast('报告超过 32 MB，请减少单次比较的条目数量'); return; }
+      window.parent.postMessage({ type: 'preset-diff-export', filename, content: report }, location.origin);
+      toast('已生成包含全部差异的 Markdown 报告');
+      return;
+    }
+    const blob = new Blob(['\uFEFF', report], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = make('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    toast('已生成包含全部差异的 Markdown 报告');
+  }
+  for (const side of ['left', 'right']) {
+    const input = $('input-' + side), card = $('card-' + side);
+    let dragDepth = 0;
+    $('drop-' + side).addEventListener('click', () => input.click());
+    input.addEventListener('change', () => { const file = input.files[0]; input.value = ''; loadFile(side, file); });
+    $('clear-' + side).addEventListener('click', () => {
+      state.load[side]++;
+      state[side] = null;
+      $('error-' + side).hidden = true;
+      renderFiles(); runComparison();
+    });
+    card.addEventListener('dragenter', event => { event.preventDefault(); dragDepth++; card.classList.add('dragging'); });
+    card.addEventListener('dragover', event => event.preventDefault());
+    card.addEventListener('dragleave', () => { dragDepth--; if (dragDepth <= 0) { dragDepth = 0; card.classList.remove('dragging'); } });
+    card.addEventListener('drop', event => {
+      event.preventDefault(); event.stopPropagation();
+      dragDepth = 0; card.classList.remove('dragging');
+      if (event.dataTransfer.files.length !== 1) { toast('每个位置一次放入一个 JSON 文件'); return; }
+      loadFile(side, event.dataTransfer.files[0]);
+    });
+  }
+  document.addEventListener('dragover', event => event.preventDefault());
+  document.addEventListener('drop', event => event.preventDefault());
+  $('swap').addEventListener('click', () => {
+    state.load.left++; state.load.right++;
+    [state.left, state.right] = [state.right, state.left];
+    renderFiles(); runComparison();
+  });
+  $('demo-preset').addEventListener('click', () => loadDemo('preset'));
+  $('demo-lorebook').addEventListener('click', () => loadDemo('lorebook'));
+  $('ignore-whitespace').addEventListener('change', runComparison);
+  $('search').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { state.search = $('search').value.trim().toLocaleLowerCase(); state.limit = 100; renderList(); }, 130);
+  });
+  for (const button of document.querySelectorAll('[data-filter]')) button.addEventListener('click', () => { state.filter = button.dataset.filter; state.limit = 100; renderList(); });
+  for (const button of document.querySelectorAll('[data-view]')) button.addEventListener('click', () => { state.view = button.dataset.view; renderDetail(); });
+  $('show-more').addEventListener('click', () => { state.limit += 100; renderList(true); });
+  $('export').addEventListener('click', exportReport);
+  $('about-button').addEventListener('click', () => $('about-dialog').showModal());
+  $('about-close').addEventListener('click', () => $('about-dialog').close());
+  $('about-dialog').addEventListener('click', event => { if (event.target === $('about-dialog') && (event.clientX < event.target.getBoundingClientRect().left || event.clientX > event.target.getBoundingClientRect().right || event.clientY < event.target.getBoundingClientRect().top || event.clientY > event.target.getBoundingClientRect().bottom)) $('about-dialog').close(); });
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && embedded && !$('about-dialog').open) {
+      event.preventDefault();
+      window.parent.postMessage({ type: 'preset-diff-close' }, location.origin);
+    }
+  });
+  renderFiles();
+})();
+
+</script>
+</body>
+</html>

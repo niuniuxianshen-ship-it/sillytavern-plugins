@@ -1,0 +1,13 @@
+{
+  "display_name": "酒馆插件合集",
+  "loading_order": 100,
+  "requires": [],
+  "optional": [],
+  "dependencies": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "niuniuxianshen-ship-it",
+  "version": "0.1.0",
+  "homePage": "https://github.com/niuniuxianshen-ship-it/sillytavern-plugins",
+  "auto_update": false
+}
